@@ -1,5 +1,6 @@
 module Input = Playbit.Input
 module Event_kind = Playbit.EventKind
+module Key = Playbit.Key
 module Target = Screen.Target
 
 let room = Session.create ()
@@ -28,16 +29,30 @@ let click target =
     if target = Target.pass then controls.pass <- true
     else if target = Target.shoot then controls.shoot <- true)
 
-let key (event : Input.key) =
-  match event.key with
-  | 1 | 2 | 3 | 4 -> Controls.arrow controls event.key ~pressed:event.pressed
-  | 5 when (Session.game room).phase = Match.Full_time -> if event.pressed then restart ()
-  | 5 when event.pressed -> Controls.press controls ~has_ball:(Session.has_ball room)
-  | 5 -> Controls.release controls
-  | _ -> ()
+let arrows = Key.[left; right; up; down]
 
-let pointer (event : Input.pointer) =
-  let hit = Screen.hit_test screen ~x:event.x ~y:event.y in
+(* Keys are read by position on the keyboard, so play is the same on every layout. *)
+let key (event : Input.window_keyboard) =
+  if not event.repeat then
+    match List.find_index (( = ) event.device_key) arrows with
+    | Some arrow -> Controls.arrow controls arrow ~pressed:event.pressed
+    | None when event.device_key <> Key.space -> ()
+    | None when (Session.game room).phase = Match.Full_time -> if event.pressed then restart ()
+    | None when event.pressed -> Controls.press controls ~has_ball:(Session.has_ball room)
+    | None -> Controls.release controls
+
+(* Play follows the first finger or the left mouse button. Hovering does nothing. *)
+let plays (event : Input.window_pointer) =
+  event.flags land 1 <> 0
+  && match event.phase with
+     | 0 -> event.buttons land 1 <> 0
+     | 1 | 2 -> event.button = 0
+     | phase -> phase = 3
+
+let pointer (event : Input.window_pointer) =
+  let x = int_of_float (Float.round event.canvas_x)
+  and y = int_of_float (Float.round event.canvas_y) in
+  let hit = Screen.hit_test screen ~x ~y in
   match event.phase, hit with
   | 1, Screen.Result -> restart ()
   | 1, Hint ->
@@ -47,7 +62,7 @@ let pointer (event : Input.pointer) =
       pressing_hint := false;
       if event.phase = 2 && hit = Hint then Controls.release controls
       else controls.button <- Up
-  | (0 | 1), Pitch (x, y) when event.buttons = 1 && not !pressing_hint
+  | (0 | 1), Pitch (x, y) when not !pressing_hint
                                && (Session.game room).phase <> Match.Full_time ->
       controls.destination <- Some (x, y)
   | _ -> ()
@@ -83,9 +98,11 @@ let update (event : Playbit.event) =
     Match_audio.complete ();
     Scorebook.complete book join)
   else if is Event_kind.click then (click event.target; needs_redraw := true)
+  else if is Event_kind.window_keyboard then key (Input.window_keyboard event.data)
   else if event.target = Target.canvas then (
-    if is Event_kind.key then key (Input.key event.data)
-    else if is Event_kind.pointer then pointer (Input.pointer event.data)
+    if is Event_kind.window_pointer then (
+      let input = Input.window_pointer event.data in
+      if plays input then pointer input)
     else if is Event_kind.frame then frame elapsed);
 
   let game = Session.game room in

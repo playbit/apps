@@ -198,6 +198,7 @@ let render screen room ~notice =
     let seconds = (game.ticks_left + Match.ticks_per_second - 1) / Match.ticks_per_second in
     Match_view.draw_scorebug ~home_score:game.home_score ~away_score:game.away_score ~seconds in
   let scene = View.create () in
+  View.window_input scene Input.(pointers lor keyboard);
   View.theme scene [Playbit.ThemeColor.window_background, Match_view.background];
   View.window_style scene Playbit.WindowStyle.(standard lor transparent_titlebar lor theme_dark);
   View.window_size_constraints ~aspect_ratio:Match_view.aspect_ratio scene;
