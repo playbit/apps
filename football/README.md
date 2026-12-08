@@ -8,7 +8,7 @@ goal on the left. Look for the ring under the player you control.
 
 ## Kick off
 
-Install Playbit 0.1.3 or later using the [setup instructions](../README.md),
+Install Playbit 0.1.6 or later using the [setup instructions](../README.md),
 then run `pb run` from the `football` directory. You can play solo with
 computer-controlled teammates and opponents.
 

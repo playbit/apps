@@ -31,9 +31,9 @@ let release t =
   (match t.button with Holding _ -> t.pass <- true | Up | Handled -> ());
   t.button <- Up
 
-(* Playbit key codes 1–4 are left, right, up and down, respectively. *)
-let arrow t code ~pressed =
-  t.arrows.(code - 1) <- pressed;
+(* Arrows are numbered from zero: left, right, up and down. *)
+let arrow t index ~pressed =
+  t.arrows.(index) <- pressed;
   if pressed then t.destination <- None
 
 let direction t (player : Match.player) =
